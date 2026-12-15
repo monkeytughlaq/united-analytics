@@ -8,7 +8,7 @@ root-causes and cancellations — Q1 2025 (January–March).
 **Python → Parquet → SQL (DuckDB) → Power BI / interactive dashboard**, with KPIs
 validated independently in two engines.
 
-> 🔗 **Live dashboard:** `https://<your-username>.github.io/united-flight-analytics/dashboard/`
+> 🔗 **Live dashboard:** `https://monkeytughlaq.github.io/united-flight-analytics/dashboard/`
 > *(enable GitHub Pages — see [Deploy the dashboard](#deploy-the-live-dashboard))*
 
 ![Executive overview](assets/dashboard/01_overview.png)
@@ -178,7 +178,7 @@ The `dashboard/` folder is static, so **GitHub Pages** serves it for free:
 1. Push the repo to GitHub.
 2. Repo **Settings → Pages → Source: Deploy from a branch → `main` / root**.
 3. The dashboard is live at
-   `https://<your-username>.github.io/united-flight-analytics/dashboard/`.
+   `https:/.github.io/united-flight-analytics/dashboard/`.
 
 Update the link at the top of this README.
 
