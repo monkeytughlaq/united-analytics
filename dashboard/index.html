@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>United Flight Performance — Q1 2025</title>
+<meta name="claude:search" content="Interactive airline operational analytics dashboard benchmarking United Airlines against major US carriers for Q1 2025. Three tabbed pages — executive overview, airport and route performance, and delay root-cause — with KPI cards, bar, line and scatter charts, and light/dark themes. Built on U.S. DOT BTS on-time performance data. Also called a flight delay dashboard or on-time performance dashboard.">
+
+<style>
+  :root{
+    color-scheme: light;
+    --surface:#ffffff; --plane:#f9f9f9; --card:#ffffff;
+    --ink:#191919; --sub:#666666; --grid:#e7e7e7; --base:#c2c2c2; --border:rgba(11,11,11,.10);
+    --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --mute:#c7ced6;
+    --good:#0aac23; --crit:#dc3c3d;
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --surface:#191919; --plane:#0b0b0b; --card:#202020;
+    --ink:#efefef; --sub:#9c9c9c; --grid:#303030; --base:#474747; --border:rgba(255,255,255,.10);
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --mute:#4b5560;
+    --good:#53c556; --crit:#eb6263;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--plane);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.5}
+  header{padding:22px 26px 14px;border-bottom:1px solid var(--border);background:var(--surface)}
+  h1{margin:0;font-size:20px;letter-spacing:-.01em}
+  .sub{color:var(--sub);font-size:12.5px;margin-top:3px}
+  .note{color:var(--sub);font-size:11px;margin-top:8px;padding:6px 10px;border:1px solid var(--border);
+    border-radius:7px;display:inline-block;background:var(--plane)}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+  .toggle{border:1px solid var(--border);background:var(--card);color:var(--ink);border-radius:7px;
+    padding:7px 12px;cursor:pointer;font-size:12.5px}
+  nav{display:flex;gap:4px;padding:12px 26px 0;background:var(--surface);flex-wrap:wrap}
+  .tab{border:none;background:none;color:var(--sub);padding:9px 14px;cursor:pointer;font-size:13.5px;
+    border-radius:8px 8px 0 0;border-bottom:2px solid transparent}
+  .tab.active{color:var(--ink);border-bottom-color:var(--s1);font-weight:600}
+  main{padding:20px 26px 40px}
+  .page{display:none}.page.active{display:block}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 16px 10px}
+  .card.wide{grid-column:1/-1}
+  .card h3{margin:0 0 2px;font-size:14px}
+  .card .cap{color:var(--sub);font-size:11.5px;margin-bottom:10px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+  .kpi{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+  .kpi .lab{color:var(--sub);font-size:11.5px}
+  .kpi .val{font-size:26px;font-weight:650;margin-top:4px;letter-spacing:-.02em}
+  .kpi .delta{font-size:11.5px;margin-top:2px}
+  .up{color:var(--good)} .down{color:var(--crit)}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--grid)}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--sub);font-weight:600}
+  td.r{font-variant-numeric:tabular-nums}
+  svg{display:block;width:100%;height:auto;overflow:visible}
+  .tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);
+    padding:6px 9px;border-radius:6px;font-size:11.5px;opacity:0;transition:opacity .08s;z-index:9;white-space:nowrap}
+  .legend{display:flex;gap:14px;font-size:11.5px;color:var(--sub);margin:2px 0 8px}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:11px;height:11px;border-radius:3px;display:inline-block}
+  @media(max-width:720px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div>
+      <h1>United Airlines — Flight Delay &amp; Operational Performance</h1>
+      <div class="sub">Q1 2025 (Jan–Mar) · all reporting carriers · United highlighted</div>
+    </div>
+    <button class="toggle" id="themeBtn">◐ Theme</button>
+  </div>
+  <div class="note">Source: U.S. DOT Bureau of Transportation Statistics — Reporting Carrier On-Time Performance (Jan–Mar 2025). Public data; not confidential United operational data.</div>
+</header>
+<nav>
+  <button class="tab active" data-p="0">Executive Overview</button>
+  <button class="tab" data-p="1">Airport &amp; Route</button>
+  <button class="tab" data-p="2">Delay Root-Cause</button>
+</nav>
+<main>
+  <!-- PAGE 1 -->
+  <section class="page active" id="p0">
+    <div class="kpis" id="kpiRow"></div>
+    <div class="grid">
+      <div class="card"><h3>On-time arrival rate — trend</h3>
+        <div class="cap">United vs industry benchmark, by month</div>
+        <div class="legend"><span><i class="sw" style="background:var(--s1)"></i>United</span><span><i class="sw" style="background:var(--mute)"></i>Industry</span></div>
+        <div id="c_trend"></div></div>
+      <div class="card"><h3>On-time rate by carrier</h3>
+        <div class="cap">Arrived &lt;15 min late · dashed line = industry average</div>
+        <div id="c_airline"></div></div>
+    </div>
+  </section>
+  <!-- PAGE 2 -->
+  <section class="page" id="p1">
+    <div class="grid">
+      <div class="card"><h3>Highest departure-delay airports</h3>
+        <div class="cap">Departures delayed ≥15 min · ≥1,000 departures · hubs in blue</div>
+        <div id="c_origin"></div></div>
+      <div class="card"><h3>Highest arrival-delay airports</h3>
+        <div class="cap">Arrivals delayed ≥15 min · ≥1,000 arrivals</div>
+        <div id="c_dest"></div></div>
+      <div class="card wide"><h3>Flight volume vs delay rate</h3>
+        <div class="cap">Each dot = a route (≥300 flights) · top-right = high-volume &amp; high-delay priority zone</div>
+        <div id="c_scatter"></div></div>
+      <div class="card wide"><h3>United's worst-performing routes</h3>
+        <div class="cap">≥80 United flights · ranked by average arrival delay</div>
+        <div id="c_routes"></div></div>
+    </div>
+  </section>
+  <!-- PAGE 3 -->
+  <section class="page" id="p2">
+    <div class="grid">
+      <div class="card"><h3>Delay minutes by cause</h3>
+        <div class="cap">Share of total delay minutes, all carriers</div>
+        <div id="c_cause"></div></div>
+      <div class="card"><h3>Delay-cause mix: United vs industry</h3>
+        <div class="cap">Share of delay minutes by cause</div>
+        <div class="legend"><span><i class="sw" style="background:var(--s1)"></i>United</span><span><i class="sw" style="background:var(--mute)"></i>Industry</span></div>
+        <div id="c_uacause"></div></div>
+      <div class="card"><h3>Average delay by departure time block</h3>
+        <div class="cap">The intraday late-aircraft cascade</div>
+        <div id="c_block"></div></div>
+      <div class="card"><h3>Weather share of delay minutes</h3>
+        <div class="cap">Weather's contribution falls as winter eases</div>
+        <div id="c_weather"></div></div>
+      <div class="card wide"><h3>Average arrival delay by day of week</h3>
+        <div class="cap">Peak-travel days (Thu/Fri/Sun) run worst</div>
+        <div id="c_dow"></div></div>
+    </div>
+  </section>
+</main>
+<div class="tip" id="tip"></div>
+<script src="data.js"></script>
+<script>
+const $=s=>document.querySelector(s), tip=$("#tip");
+const cv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const SVGNS="http://www.w3.org/2000/svg";
+function el(t,a={}){const e=document.createElementNS(SVGNS,t);for(const k in a)e.setAttribute(k,a[k]);return e;}
+function svg(w,h){const s=el("svg",{viewBox:`0 0 ${w} ${h}`});s.dataset.w=w;s.dataset.h=h;return s;}
+function showTip(e,html){tip.innerHTML=html;tip.style.opacity=1;tip.style.left=(e.clientX+12)+"px";tip.style.top=(e.clientY+12)+"px";}
+function hideTip(){tip.style.opacity=0;}
+function hover(node,html){node.addEventListener("mousemove",e=>showTip(e,html));node.addEventListener("mouseleave",hideTip);node.style.cursor="default";}
+
+// ---- horizontal bar ----
+function hbar(mount,data,{val,label,color,fmt=v=>v,refLine=null,refLabel=""}){
+  mount.innerHTML="";
+  const w=560,rowH=30,top=10,bot=28,left=112,right=46,h=top+data.length*rowH+bot;
+  const s=svg(w,h);const max=Math.max(...data.map(val),refLine||0)*1.08;
+  const x=v=>left+(w-left-right)*(v/max);
+  // gridlines
+  for(let i=0;i<=4;i++){const gx=left+(w-left-right)*i/4;
+    s.appendChild(el("line",{x1:gx,y1:top,x2:gx,y2:top+data.length*rowH,stroke:cv("--grid"),"stroke-width":1}));
+    const t=el("text",{x:gx,y:top+data.length*rowH+16,fill:cv("--sub"),"font-size":10,"text-anchor":"middle"});t.textContent=Math.round(max*i/4);s.appendChild(t);}
+  data.forEach((d,i)=>{
+    const y=top+i*rowH+5, bh=rowH-11, c=color(d);
+    const r=el("rect",{x:left,y,width:Math.max(2,x(val(d))-left),height:bh,rx:4,fill:c});
+    hover(r,`<b>${label(d)}</b><br>${fmt(val(d))}`);s.appendChild(r);
+    const lt=el("text",{x:left-8,y:y+bh/2+3.5,fill:cv("--ink"),"font-size":11.5,"text-anchor":"end"});lt.textContent=label(d);s.appendChild(lt);
+    const vt=el("text",{x:x(val(d))+5,y:y+bh/2+3.5,fill:cv("--sub"),"font-size":10.5});vt.textContent=fmt(val(d));s.appendChild(vt);
+  });
+  if(refLine!=null){const rx=x(refLine);
+    s.appendChild(el("line",{x1:rx,y1:top-2,x2:rx,y2:top+data.length*rowH+2,stroke:cv("--ink"),"stroke-width":1,"stroke-dasharray":"4 3"}));
+    const t=el("text",{x:rx,y:top-5,fill:cv("--ink"),"font-size":10,"text-anchor":"middle"});t.textContent=refLabel;s.appendChild(t);}
+  mount.appendChild(s);
+}
+
+// ---- vertical bar ----
+function vbar(mount,data,{val,label,color,fmt=v=>v,unit=""}){
+  mount.innerHTML="";
+  const w=560,h=250,top=14,bot=46,left=40,right=12;
+  const s=svg(w,h);const vals=data.map(val);const mn=Math.min(0,...vals),mx=Math.max(...vals)*1.1;
+  const y=v=>top+(h-top-bot)*(1-(v-mn)/(mx-mn));const bw=(w-left-right)/data.length*0.62;
+  for(let i=0;i<=4;i++){const gy=top+(h-top-bot)*i/4,gv=mx-(mx-mn)*i/4;
+    s.appendChild(el("line",{x1:left,y1:gy,x2:w-right,y2:gy,stroke:cv("--grid"),"stroke-width":1}));
+    const t=el("text",{x:left-6,y:gy+3,fill:cv("--sub"),"font-size":10,"text-anchor":"end"});t.textContent=Math.round(gv);s.appendChild(t);}
+  const base=y(0);
+  data.forEach((d,i)=>{const cx=left+(w-left-right)*(i+0.5)/data.length;const v=val(d);
+    const r=el("rect",{x:cx-bw/2,y:Math.min(y(v),base),width:bw,height:Math.abs(y(v)-base),rx:4,fill:color(d)});
+    hover(r,`<b>${label(d)}</b><br>${fmt(v)}${unit}`);s.appendChild(r);
+    const t=el("text",{x:cx,y:h-bot+16,fill:cv("--sub"),"font-size":10,"text-anchor":"middle"});t.textContent=label(d);s.appendChild(t);});
+  mount.appendChild(s);
+}
+
+// ---- grouped bar (two series) ----
+function grouped(mount,labels,a,b,{unit="%"}){
+  mount.innerHTML="";
+  const w=560,h=250,top=14,bot=46,left=40,right=12;const s=svg(w,h);
+  const mx=Math.max(...a,...b)*1.12;const y=v=>top+(h-top-bot)*(1-v/mx);
+  const gw=(w-left-right)/labels.length;const bw=gw*0.3;const base=y(0);
+  for(let i=0;i<=4;i++){const gy=top+(h-top-bot)*i/4;
+    s.appendChild(el("line",{x1:left,y1:gy,x2:w-right,y2:gy,stroke:cv("--grid"),"stroke-width":1}));
+    const t=el("text",{x:left-6,y:gy+3,fill:cv("--sub"),"font-size":10,"text-anchor":"end"});t.textContent=Math.round(mx-mx*i/4);s.appendChild(t);}
+  labels.forEach((lb,i)=>{const cx=left+gw*(i+0.5);
+    [[a[i],cv("--s1"),-1],[b[i],cv("--mute"),1]].forEach(([v,c,o])=>{
+      const r=el("rect",{x:cx+o*2-(o<0?bw:0),y:y(v),width:bw,height:base-y(v),rx:3,fill:c});
+      hover(r,`<b>${lb}</b><br>${v}${unit}`);s.appendChild(r);});
+    const t=el("text",{x:cx,y:h-bot+16,fill:cv("--sub"),"font-size":10,"text-anchor":"middle"});t.textContent=lb;s.appendChild(t);});
+  mount.appendChild(s);
+}
+
+// ---- line (multi series) ----
+function line(mount,xlabels,series){
+  mount.innerHTML="";
+  const w=560,h=240,top=16,bot=40,left=42,right=16;const s=svg(w,h);
+  const all=series.flatMap(se=>se.data);const mn=Math.min(...all)-2,mx=Math.max(...all)+2;
+  const X=i=>left+(w-left-right)*i/(xlabels.length-1);const Y=v=>top+(h-top-bot)*(1-(v-mn)/(mx-mn));
+  for(let i=0;i<=4;i++){const gy=top+(h-top-bot)*i/4;
+    s.appendChild(el("line",{x1:left,y1:gy,x2:w-right,y2:gy,stroke:cv("--grid"),"stroke-width":1}));
+    const t=el("text",{x:left-6,y:gy+3,fill:cv("--sub"),"font-size":10,"text-anchor":"end"});t.textContent=(mx-(mx-mn)*i/4).toFixed(0);s.appendChild(t);}
+  xlabels.forEach((lb,i)=>{const t=el("text",{x:X(i),y:h-bot+16,fill:cv("--sub"),"font-size":11,"text-anchor":"middle"});t.textContent=lb;s.appendChild(t);});
+  series.forEach(se=>{
+    const pts=se.data.map((v,i)=>`${X(i)},${Y(v)}`).join(" ");
+    s.appendChild(el("polyline",{points:pts,fill:"none",stroke:se.color,"stroke-width":2.5,"stroke-linejoin":"round"}));
+    se.data.forEach((v,i)=>{const c=el("circle",{cx:X(i),cy:Y(v),r:4.5,fill:se.color});
+      hover(c,`<b>${se.name} · ${xlabels[i]}</b><br>${v}%`);s.appendChild(c);});
+  });
+  mount.appendChild(s);
+}
+
+// ---- scatter ----
+function scatter(mount,data){
+  mount.innerHTML="";
+  const w=560,h=300,top=16,bot=44,left=48,right=16;const s=svg(w,h);
+  const xs=data.map(d=>d.vol),ys=data.map(d=>d.rate);
+  const xmn=Math.min(...xs)*0.9,xmx=Math.max(...xs)*1.05,ymn=Math.min(...ys)-2,ymx=Math.max(...ys)+2;
+  const X=v=>left+(w-left-right)*(v-xmn)/(xmx-xmn);const Y=v=>top+(h-top-bot)*(1-(v-ymn)/(ymx-ymn));
+  for(let i=0;i<=4;i++){const gy=top+(h-top-bot)*i/4;
+    s.appendChild(el("line",{x1:left,y1:gy,x2:w-right,y2:gy,stroke:cv("--grid"),"stroke-width":1}));
+    const t=el("text",{x:left-6,y:gy+3,fill:cv("--sub"),"font-size":10,"text-anchor":"end"});t.textContent=(ymx-(ymx-ymn)*i/4).toFixed(0)+"%";s.appendChild(t);}
+  s.appendChild(el("text",{x:(left+w-right)/2,y:h-8,fill:cv("--sub"),"font-size":10.5,"text-anchor":"middle"})).textContent="Flights on route →";
+  data.forEach(d=>{const c=el("circle",{cx:X(d.vol),cy:Y(d.rate),r:5,fill:cv("--s1"),"fill-opacity":.55,stroke:cv("--surface"),"stroke-width":1});
+    hover(c,`<b>${d.route}</b><br>${d.vol} flights · ${d.rate}% delayed`);s.appendChild(c);});
+  mount.appendChild(s);
+}
+
+// ---- render everything (theme-reactive) ----
+function render(){
+  const D=window.DASH,k=D.kpi;
+  $("#kpiRow").innerHTML=[
+    ["Scheduled flights",k.total.toLocaleString(),""],
+    ["Completed",k.completed.toLocaleString(),""],
+    ["On-time rate",k.otp+"%",""],
+    ["Avg arrival delay",k.avgDelay+" min",""],
+    ["Cancellation rate",k.cancelRate+"%",""],
+    ["Diversion rate",k.divertRate+"%",""],
+    ["United on-time",k.uaOtp+"%",`<span class="${k.uaVsInd>=0?'up':'down'}">${k.uaVsInd>=0?'▲':'▼'} ${Math.abs(k.uaVsInd)} pts vs industry</span>`],
+    ["Carriers",D.airlineOtp.length,""],
+  ].map(([l,v,d])=>`<div class="kpi"><div class="lab">${l}</div><div class="val">${v}</div><div class="delta">${d}</div></div>`).join("");
+
+  line($("#c_trend"),D.monthlyTrend.months,[
+    {name:"United",color:cv("--s1"),data:D.monthlyTrend.united},
+    {name:"Industry",color:cv("--mute"),data:D.monthlyTrend.industry}]);
+
+  hbar($("#c_airline"),D.airlineOtp,{val:d=>d.otp,label:d=>d.name,
+    color:d=>d.isUA?cv("--s1"):cv("--mute"),fmt:v=>v+"%",refLine:D.industryOtp,refLabel:"Industry "+D.industryOtp+"%"});
+
+  hbar($("#c_origin"),D.originDelay,{val:d=>d.rate,label:d=>d.airport,
+    color:d=>d.isHub?cv("--s1"):cv("--mute"),fmt:v=>v+"%"});
+  hbar($("#c_dest"),D.destDelay,{val:d=>d.rate,label:d=>d.airport,color:()=>cv("--s1"),fmt:v=>v+"%"});
+  scatter($("#c_scatter"),D.volVsDelay);
+  $("#c_routes").innerHTML=`<table><thead><tr><th>Route</th><th>UA flights</th><th>Avg delay (min)</th><th>Delay rate</th></tr></thead><tbody>`
+    +D.uaRoutes.map(r=>`<tr><td>${r.route}</td><td class="r">${r.flights}</td><td class="r">${r.avgDelay}</td><td class="r">${r.rate}%</td></tr>`).join("")+`</tbody></table>`;
+
+  const cc=[cv("--s1"),cv("--s2"),cv("--s3"),cv("--s4"),cv("--s5")];
+  vbar($("#c_cause"),D.causeTotals,{val:d=>d.pct,label:d=>d.cause,
+    color:(d)=>cc[D.causeTotals.indexOf(d)%5],fmt:v=>v,unit:"%"});
+  grouped($("#c_uacause"),D.uaVsIndCause.labels,D.uaVsIndCause.ua,D.uaVsIndCause.ind,{unit:"%"});
+  vbar($("#c_block"),D.timeblock,{val:d=>d.avgDelay,label:d=>d.blk.slice(0,2),color:()=>cv("--s1"),fmt:v=>v,unit:" min"});
+  line($("#c_weather"),D.weatherShare.map(d=>d.month),[{name:"Weather share",color:cv("--s4"),data:D.weatherShare.map(d=>d.weatherPct)}]);
+  vbar($("#c_dow"),D.dow,{val:d=>d.avgDelay,label:d=>d.day,
+    color:d=>["Thu","Fri","Sun"].includes(d.day)?cv("--s1"):cv("--mute"),fmt:v=>v,unit:" min"});
+}
+
+// tabs
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+  t.classList.add("active");$("#p"+t.dataset.p).classList.add("active");
+});
+// theme
+$("#themeBtn").onclick=()=>{
+  const r=document.documentElement;
+  r.dataset.theme=r.dataset.theme==="dark"?"light":"dark";render();
+};
+render();
+</script>
+</body>
+</html>

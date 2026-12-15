@@ -1,0 +1,25 @@
+# Raw & processed data — large and reproducible from the public BTS source
+data/raw/*.csv
+data/raw/*.zip
+data/processed/*.parquet
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Generated analytical outputs (recreated by running the pipeline)
+outputs/
+
+# NOTE: assets/ and dashboard/data.js ARE committed on purpose —
+# they render the README images and the live GitHub Pages dashboard.
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+env/
+
+# OS / editor
+.DS_Store
+.vscode/
+*.swp

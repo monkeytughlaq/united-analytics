@@ -1,0 +1,74 @@
+======================================================================
+STAGE 1: DATA CLEANING & FEATURE ENGINEERING
+======================================================================
+
+Ingesting 3 monthly file(s):
+  T_ONTIME_REPORTING 2.csv   539,747 rows  39 cols
+  T_ONTIME_REPORTING 3.csv   600,872 rows  39 cols
+  T_ONTIME_REPORTING.csv     504,884 rows  39 cols
+  COMBINED                 1,645,503 rows
+
+----------------------------------------------------------------------
+CLEANING
+----------------------------------------------------------------------
+
+Exact duplicate rows found : 0
+
+Validation checks:
+  unparseable FL_DATE values            : 0
+  ARR_DEL15 vs ARR_DELAY>=15 mismatches : 0
+  cancelled flights with ARR_DELAY set  : 0
+  delay-cause reconciliation failures   : 0
+
+----------------------------------------------------------------------
+MISSING-VALUE ANALYSIS
+----------------------------------------------------------------------
+  column                     missing     pct
+  CANCELLATION_CODE        1,614,863   98.1%
+  LATE_AIRCRAFT_DELAY      1,328,237   80.7%
+  SECURITY_DELAY           1,328,237   80.7%
+  NAS_DELAY                1,328,237   80.7%
+  WEATHER_DELAY            1,328,237   80.7%
+  CARRIER_DELAY            1,328,237   80.7%
+  AIR_TIME                    34,457    2.1%
+  ACTUAL_ELAPSED_TIME         34,457    2.1%
+  ARR_DELAY_GROUP             34,457    2.1%
+  ARR_DEL15                   34,457    2.1%
+  ARR_DELAY_NEW               34,457    2.1%
+  ARR_DELAY                   34,457    2.1%
+  ARR_TIME                    31,252    1.9%
+  DEP_DELAY                   29,671    1.8%
+  DEP_DELAY_GROUP             29,671    1.8%
+  DEP_DEL15                   29,671    1.8%
+  DEP_DELAY_NEW               29,671    1.8%
+  DEP_TIME                    29,560    1.8%
+
+  NOTE: missingness is expected and meaningful —
+  cancelled flights have null departure/arrival performance fields,
+  diverted flights have null arrival fields, and the five delay-cause
+  columns are populated only when ARR_DEL15 = 1 (BTS methodology).
+  These are NOT treated as zero.
+
+----------------------------------------------------------------------
+FEATURE ENGINEERING
+----------------------------------------------------------------------
+  Added 13 engineered columns:
+    ROUTE
+    DAY_NAME
+    MONTH_NAME
+    IS_WEEKEND
+    DEP_HOUR
+    ARR_HOUR
+    DEP_TIME_CATEGORY
+    ARR_TIME_CATEGORY
+    ARR_DELAY_CLASS
+    DEP_DELAY_CLASS
+    SEVERE_DELAY_IND
+    COMPLETED_IND
+    IS_UNITED
+
+----------------------------------------------------------------------
+EXPORT
+----------------------------------------------------------------------
+  /Users/krish/Downloads/united-analytics/src/../data/processed/flights_clean.parquet
+  1,645,503 rows x 52 cols   (49.2 MB, snappy parquet)
