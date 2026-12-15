@@ -178,7 +178,7 @@ The `dashboard/` folder is static, so **GitHub Pages** serves it for free:
 1. Push the repo to GitHub.
 2. Repo **Settings → Pages → Source: Deploy from a branch → `main` / root**.
 3. The dashboard is live at
-   `https:/.github.io/united-flight-analytics/dashboard/`.
+   `https://monkeytughlaq.github.io/united-flight-analytics/dashboard/`.
 
 Update the link at the top of this README.
 
